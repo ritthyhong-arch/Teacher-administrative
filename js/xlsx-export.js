@@ -55,12 +55,40 @@ const PSIS_XlsxExport = (() => {
     ];
 
     records.forEach((r, idx) => {
+      const isScanInMissed = r.remarks !== 'ច្បាប់' && r.scanInTime === '00:00';
+      const isScanOutMissed = r.remarks !== 'ច្បាប់' && r.scanOutTime === '00:00';
+
       let remarksText = '';
       if (r.remarks && r.remarks !== 'ធម្មតា') {
         remarksText = r.remarks;
       }
-      if (r.note && r.note.trim()) {
-        remarksText = remarksText ? `${remarksText} (${r.note.trim()})` : r.note.trim();
+
+      if (isScanInMissed && isScanOutMissed) {
+        remarksText = 'ភ្លេចស្កេនចូល-ចេញ';
+        if (r.note && !r.note.includes('ភ្លេចស្កេន')) {
+          remarksText += ` (${r.note.trim()})`;
+        }
+      } else if (isScanInMissed) {
+        remarksText = 'ភ្លេចស្កេនចូល';
+        if (r.note && !r.note.includes('ភ្លេចស្កេន')) {
+          remarksText += ` (${r.note.trim()})`;
+        }
+      } else if (isScanOutMissed) {
+        remarksText = 'ភ្លេចស្កេនចេញ';
+        if (r.note && !r.note.includes('ភ្លេចស្កេន')) {
+          remarksText += ` (${r.note.trim()})`;
+        }
+      } else if (r.note && r.note.trim()) {
+        const trimmedNote = r.note.trim();
+        if (!remarksText) {
+          remarksText = trimmedNote;
+        } else if (trimmedNote === remarksText) {
+          remarksText = trimmedNote;
+        } else if (trimmedNote.startsWith(remarksText)) {
+          remarksText = trimmedNote;
+        } else {
+          remarksText = `${remarksText} (${trimmedNote})`;
+        }
       }
 
       const isSecOrHigh = (typeof PSIS_Storage !== 'undefined' && typeof PSIS_Storage.isSecondaryOrHighTeacher === 'function')
@@ -191,12 +219,40 @@ const PSIS_XlsxExport = (() => {
       const teachHours = isLeave ? '-' : (r.teachingHoursExtracted || 'បានស្រង់');
       const scanOut = isLeave ? '-' : (r.scanOutTime || '-');
 
+      const isScanInMissed = r.remarks !== 'ច្បាប់' && r.scanInTime === '00:00';
+      const isScanOutMissed = r.remarks !== 'ច្បាប់' && r.scanOutTime === '00:00';
+
       let remarksText = '';
       if (r.remarks && r.remarks !== 'ធម្មតា') {
         remarksText = r.remarks;
       }
-      if (r.note && r.note.trim()) {
-        remarksText = remarksText ? `${remarksText} (${r.note.trim()})` : r.note.trim();
+
+      if (isScanInMissed && isScanOutMissed) {
+        remarksText = 'ភ្លេចស្កេនចូល-ចេញ';
+        if (r.note && !r.note.includes('ភ្លេចស្កេន')) {
+          remarksText += ` (${r.note.trim()})`;
+        }
+      } else if (isScanInMissed) {
+        remarksText = 'ភ្លេចស្កេនចូល';
+        if (r.note && !r.note.includes('ភ្លេចស្កេន')) {
+          remarksText += ` (${r.note.trim()})`;
+        }
+      } else if (isScanOutMissed) {
+        remarksText = 'ភ្លេចស្កេនចេញ';
+        if (r.note && !r.note.includes('ភ្លេចស្កេន')) {
+          remarksText += ` (${r.note.trim()})`;
+        }
+      } else if (r.note && r.note.trim()) {
+        const trimmedNote = r.note.trim();
+        if (!remarksText) {
+          remarksText = trimmedNote;
+        } else if (trimmedNote === remarksText) {
+          remarksText = trimmedNote;
+        } else if (trimmedNote.startsWith(remarksText)) {
+          remarksText = trimmedNote;
+        } else {
+          remarksText = `${remarksText} (${trimmedNote})`;
+        }
       }
 
       const isSecOrHigh = (typeof PSIS_Storage !== 'undefined' && typeof PSIS_Storage.isSecondaryOrHighTeacher === 'function')

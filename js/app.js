@@ -571,6 +571,41 @@ const PSIS_App = (() => {
     tbody.innerHTML = html;
   }
 
+  function updateScanMissedState(rec) {
+    const isMissedIn = rec.scanInTime === '00:00';
+    const isMissedOut = rec.scanOutTime === '00:00';
+
+    if (isMissedIn && isMissedOut) {
+      if (rec.remarks === 'ធម្មតា' || !rec.remarks || rec.remarks === 'ភ្លេចស្កេន') {
+        rec.remarks = 'ភ្លេចស្កេន';
+        if (!rec.note || rec.note.includes('ភ្លេចស្កេន')) {
+          rec.note = 'ភ្លេចស្កេនចូល-ចេញ';
+        }
+      }
+    } else if (isMissedIn) {
+      if (rec.remarks === 'ធម្មតា' || !rec.remarks || rec.remarks === 'ភ្លេចស្កេន') {
+        rec.remarks = 'ភ្លេចស្កេន';
+        if (!rec.note || rec.note.includes('ភ្លេចស្កេន')) {
+          rec.note = 'ភ្លេចស្កេនចូល';
+        }
+      }
+    } else if (isMissedOut) {
+      if (rec.remarks === 'ធម្មតា' || !rec.remarks || rec.remarks === 'ភ្លេចស្កេន') {
+        rec.remarks = 'ភ្លេចស្កេន';
+        if (!rec.note || rec.note.includes('ភ្លេចស្កេន')) {
+          rec.note = 'ភ្លេចស្កេនចេញ';
+        }
+      }
+    } else {
+      if (rec.remarks === 'ភ្លេចស្កេន') {
+        rec.remarks = 'ធម្មតា';
+      }
+      if (rec.note && rec.note.includes('ភ្លេចស្កេន')) {
+        rec.note = '';
+      }
+    }
+  }
+
   function handleFieldChange(recordId, field, value) {
     const rec = state.dailyRecords.find(r => r.id === recordId);
     if (!rec) return;
@@ -578,17 +613,7 @@ const PSIS_App = (() => {
     rec[field] = value;
 
     if (field === 'scanInTime' || field === 'scanOutTime') {
-      if (rec.scanInTime === '00:00' || rec.scanOutTime === '00:00') {
-        if (rec.remarks === 'ធម្មតា') rec.remarks = 'ភ្លេចស្កេន';
-        if (!rec.note) {
-          if (rec.scanInTime === '00:00' && rec.scanOutTime === '00:00') rec.note = 'ភ្លេចស្កេនចូល និងចេញ';
-          else if (rec.scanInTime === '00:00') rec.note = 'ភ្លេចស្កេនចូល';
-          else if (rec.scanOutTime === '00:00') rec.note = 'ភ្លេចស្កេនចេញ';
-        }
-      } else if (rec.remarks === 'ភ្លេចស្កេន' && rec.scanInTime !== '00:00' && rec.scanOutTime !== '00:00') {
-        rec.remarks = 'ធម្មតា';
-        if (rec.note && rec.note.includes('ភ្លេចស្កេន')) rec.note = '';
-      }
+      updateScanMissedState(rec);
     }
 
     saveCurrentRecords();
@@ -603,30 +628,22 @@ const PSIS_App = (() => {
     if (type === 'in') {
       if (rec.scanInTime === '00:00') {
         rec.scanInTime = '07:30';
-        if (rec.note === 'ភ្លេចស្កេនចូល' || rec.note === 'ភ្លេចស្កេន') rec.note = '';
         showToast(`បានកំណត់ម៉ោងស្កេនចូលធម្មតា (07:30) សម្រាប់ ${rec.teacherName}`, 'success');
       } else {
         rec.scanInTime = '00:00';
-        if (!rec.note) rec.note = 'ភ្លេចស្កេនចូល';
         showToast(`បានកំណត់ 00:00 (ភ្លេចស្កេនចូល) សម្រាប់ ${rec.teacherName}`, 'warning');
       }
     } else if (type === 'out') {
       if (rec.scanOutTime === '00:00') {
         rec.scanOutTime = '17:00';
-        if (rec.note === 'ភ្លេចស្កេនចេញ' || rec.note === 'ភ្លេចស្កេន') rec.note = '';
         showToast(`បានកំណត់ម៉ោងស្កេនចេញធម្មតា (17:00) សម្រាប់ ${rec.teacherName}`, 'success');
       } else {
         rec.scanOutTime = '00:00';
-        if (!rec.note) rec.note = 'ភ្លេចស្កេនចេញ';
         showToast(`បានកំណត់ 00:00 (ភ្លេចស្កេនចេញ) សម្រាប់ ${rec.teacherName}`, 'warning');
       }
     }
 
-    if (rec.scanInTime === '00:00' || rec.scanOutTime === '00:00') {
-      if (rec.remarks === 'ធម្មតា') rec.remarks = 'ភ្លេចស្កេន';
-    } else if (rec.remarks === 'ភ្លេចស្កេន') {
-      rec.remarks = 'ធម្មតា';
-    }
+    updateScanMissedState(rec);
 
     saveCurrentRecords();
     renderChecklistTable();
@@ -820,12 +837,40 @@ const PSIS_App = (() => {
         ? PSIS_Storage.isSecondaryOrHighTeacher(r, state.teachers)
         : ((r.level && (r.level.includes('អនុ') || r.level.includes('វិទ្យាល័យ'))) || (teacher && teacher.level && (teacher.level.includes('អនុ') || teacher.level.includes('វិទ្យាល័យ'))));
 
+      const isScanInMissed = !isLeave && scanIn === '00:00';
+      const isScanOutMissed = !isLeave && scanOut === '00:00';
+
       let remarksText = '';
       if (r.remarks && r.remarks !== 'ធម្មតា') {
         remarksText = r.remarks;
       }
-      if (r.note && r.note.trim()) {
-        remarksText = remarksText ? `${remarksText} (${r.note.trim()})` : r.note.trim();
+
+      if (isScanInMissed && isScanOutMissed) {
+        remarksText = 'ភ្លេចស្កេនចូល-ចេញ';
+        if (r.note && !r.note.includes('ភ្លេចស្កេន')) {
+          remarksText += ` (${r.note.trim()})`;
+        }
+      } else if (isScanInMissed) {
+        remarksText = 'ភ្លេចស្កេនចូល';
+        if (r.note && !r.note.includes('ភ្លេចស្កេន')) {
+          remarksText += ` (${r.note.trim()})`;
+        }
+      } else if (isScanOutMissed) {
+        remarksText = 'ភ្លេចស្កេនចេញ';
+        if (r.note && !r.note.includes('ភ្លេចស្កេន')) {
+          remarksText += ` (${r.note.trim()})`;
+        }
+      } else if (r.note && r.note.trim()) {
+        const trimmedNote = r.note.trim();
+        if (!remarksText) {
+          remarksText = trimmedNote;
+        } else if (trimmedNote === remarksText) {
+          remarksText = trimmedNote;
+        } else if (trimmedNote.startsWith(remarksText)) {
+          remarksText = trimmedNote;
+        } else {
+          remarksText = `${remarksText} (${trimmedNote})`;
+        }
       }
 
       const isAttNotDone = att && att.includes('មិន');
@@ -833,8 +878,6 @@ const PSIS_App = (() => {
       const isTgNotDone = tg && tg.includes('មិន');
       const isSummNotDone = summ && summ.includes('មិន');
       const isTeachHoursNotDone = teachHours && teachHours.includes('មិន');
-      const isScanInMissed = !isLeave && scanIn === '00:00';
-      const isScanOutMissed = !isLeave && scanOut === '00:00';
       const isRemarksNotDone = remarksText && (remarksText.includes('មិនបាន') || remarksText.includes('មិនទាន់') || remarksText.includes('ភ្លេចស្កេន') || remarksText.includes('យឺត') || remarksText.includes('គ្មានច្បាប់'));
 
       const teachHoursCellHtml = isSecOrHigh
