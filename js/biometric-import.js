@@ -108,13 +108,16 @@ const PSIS_BiometricImport = (() => {
         // Sort scans chronologically
         const sorted = match.scans.map(s => s.time).sort();
         let inTime = sorted[0];
-        let outTime = sorted.length > 1 ? sorted[sorted.length - 1] : '';
+        let outTime = sorted.length > 1 ? sorted[sorted.length - 1] : '00:00';
 
         // Check if there are explicit Check-In / Check-Out states
         const explicitIn = match.scans.find(s => s.state.includes('in') || s.state.includes('ចូល'));
         const explicitOut = match.scans.find(s => s.state.includes('out') || s.state.includes('ចេញ'));
         if (explicitIn) inTime = explicitIn.time;
+        else if (explicitOut && !explicitIn) inTime = '00:00';
+
         if (explicitOut) outTime = explicitOut.time;
+        else if (explicitIn && !explicitOut) outTime = '00:00';
 
         const isLate = PSIS_Analytics.isRecordLate({ ...rec, scanInTime: inTime }, schoolInfo);
 
@@ -167,6 +170,13 @@ const PSIS_BiometricImport = (() => {
         if (res.isLate && item.remarks === 'ធម្មតា') {
           item.remarks = 'យឺត';
           if (!item.note) item.note = 'ស្កេនចូលយឺត (ប្រព័ន្ធកត់ត្រាស្វ័យប្រវត្ត)';
+        } else if ((item.scanInTime === '00:00' || item.scanOutTime === '00:00') && item.remarks === 'ធម្មតា') {
+          item.remarks = 'ភ្លេចស្កេន';
+          if (!item.note) {
+            if (item.scanInTime === '00:00' && item.scanOutTime === '00:00') item.note = 'ភ្លេចស្កេនចូល និងចេញ';
+            else if (item.scanInTime === '00:00') item.note = 'ភ្លេចស្កេនចូល';
+            else if (item.scanOutTime === '00:00') item.note = 'ភ្លេចស្កេនចេញ';
+          }
         }
         updated[idx] = item;
       }

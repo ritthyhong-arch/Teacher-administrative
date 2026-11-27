@@ -460,10 +460,18 @@ const PSIS_App = (() => {
 
           <!-- 4. ម៉ោងស្កេនចូល -->
           <td class="${leaveColClass}" style="text-align: center; width: 110px;">
-            <div class="time-input-container">
-              <input type="time" class="time-input" value="${rec.scanInTime || ''}" 
+            <div class="time-input-container" style="display: flex; flex-direction: column; align-items: center; gap: 3px;">
+              <input type="time" class="time-input ${rec.scanInTime === '00:00' ? 'time-input-missed' : ''}" 
+                value="${rec.scanInTime || ''}" 
                 ${leaveDisabledAttr}
                 onchange="PSIS_App.handleFieldChange('${rec.id}', 'scanInTime', this.value)" />
+              <button type="button" 
+                class="btn-time-zero ${rec.scanInTime === '00:00' ? 'active' : ''}" 
+                ${leaveDisabledAttr}
+                onclick="PSIS_App.toggleMissedScan('${rec.id}', 'in')" 
+                title="កំណត់ 00:00 ករណីភ្លេចស្កេនចូល">
+                ${rec.scanInTime === '00:00' ? '✕ ភ្លេចស្កេន (00:00)' : '00:00 (ភ្លេច)'}
+              </button>
             </div>
           </td>
 
@@ -525,10 +533,18 @@ const PSIS_App = (() => {
 
           <!-- 10. ម៉ោងស្កេនចេញ -->
           <td class="${leaveColClass}" style="text-align: center; width: 110px;">
-            <div class="time-input-container">
-              <input type="time" class="time-input" value="${rec.scanOutTime || ''}" 
+            <div class="time-input-container" style="display: flex; flex-direction: column; align-items: center; gap: 3px;">
+              <input type="time" class="time-input ${rec.scanOutTime === '00:00' ? 'time-input-missed' : ''}" 
+                value="${rec.scanOutTime || ''}" 
                 ${leaveDisabledAttr}
                 onchange="PSIS_App.handleFieldChange('${rec.id}', 'scanOutTime', this.value)" />
+              <button type="button" 
+                class="btn-time-zero ${rec.scanOutTime === '00:00' ? 'active' : ''}" 
+                ${leaveDisabledAttr}
+                onclick="PSIS_App.toggleMissedScan('${rec.id}', 'out')" 
+                title="កំណត់ 00:00 ករណីភ្លេចស្កេនចេញ">
+                ${rec.scanOutTime === '00:00' ? '✕ ភ្លេចស្កេន (00:00)' : '00:00 (ភ្លេច)'}
+              </button>
             </div>
           </td>
 
@@ -539,6 +555,7 @@ const PSIS_App = (() => {
                 <option value="ធម្មតា" ${rec.remarks === 'ធម្មតា' ? 'selected' : ''}>ធម្មតា (Normal)</option>
                 <option value="ច្បាប់" ${rec.remarks === 'ច្បាប់' ? 'selected' : ''}>ច្បាប់ (On Leave)</option>
                 <option value="យឺត" ${rec.remarks === 'យឺត' ? 'selected' : ''}>យឺត (Late)</option>
+                <option value="ភ្លេចស្កេន" ${rec.remarks === 'ភ្លេចស្កេន' ? 'selected' : ''}>ភ្លេចស្កេន (Missed Scan)</option>
                 <option value="គ្មានច្បាប់" ${rec.remarks === 'គ្មានច្បាប់' ? 'selected' : ''}>គ្មានច្បាប់ (Absent)</option>
               </select>
               <input type="text" placeholder="កំណត់សម្គាល់..." 
@@ -559,6 +576,58 @@ const PSIS_App = (() => {
     if (!rec) return;
 
     rec[field] = value;
+
+    if (field === 'scanInTime' || field === 'scanOutTime') {
+      if (rec.scanInTime === '00:00' || rec.scanOutTime === '00:00') {
+        if (rec.remarks === 'ធម្មតា') rec.remarks = 'ភ្លេចស្កេន';
+        if (!rec.note) {
+          if (rec.scanInTime === '00:00' && rec.scanOutTime === '00:00') rec.note = 'ភ្លេចស្កេនចូល និងចេញ';
+          else if (rec.scanInTime === '00:00') rec.note = 'ភ្លេចស្កេនចូល';
+          else if (rec.scanOutTime === '00:00') rec.note = 'ភ្លេចស្កេនចេញ';
+        }
+      } else if (rec.remarks === 'ភ្លេចស្កេន' && rec.scanInTime !== '00:00' && rec.scanOutTime !== '00:00') {
+        rec.remarks = 'ធម្មតា';
+        if (rec.note && rec.note.includes('ភ្លេចស្កេន')) rec.note = '';
+      }
+    }
+
+    saveCurrentRecords();
+    renderChecklistTable();
+    updateKPIs();
+  }
+
+  function toggleMissedScan(recordId, type) {
+    const rec = state.dailyRecords.find(r => r.id === recordId);
+    if (!rec || rec.remarks === 'ច្បាប់') return;
+
+    if (type === 'in') {
+      if (rec.scanInTime === '00:00') {
+        rec.scanInTime = '07:30';
+        if (rec.note === 'ភ្លេចស្កេនចូល' || rec.note === 'ភ្លេចស្កេន') rec.note = '';
+        showToast(`បានកំណត់ម៉ោងស្កេនចូលធម្មតា (07:30) សម្រាប់ ${rec.teacherName}`, 'success');
+      } else {
+        rec.scanInTime = '00:00';
+        if (!rec.note) rec.note = 'ភ្លេចស្កេនចូល';
+        showToast(`បានកំណត់ 00:00 (ភ្លេចស្កេនចូល) សម្រាប់ ${rec.teacherName}`, 'warning');
+      }
+    } else if (type === 'out') {
+      if (rec.scanOutTime === '00:00') {
+        rec.scanOutTime = '17:00';
+        if (rec.note === 'ភ្លេចស្កេនចេញ' || rec.note === 'ភ្លេចស្កេន') rec.note = '';
+        showToast(`បានកំណត់ម៉ោងស្កេនចេញធម្មតា (17:00) សម្រាប់ ${rec.teacherName}`, 'success');
+      } else {
+        rec.scanOutTime = '00:00';
+        if (!rec.note) rec.note = 'ភ្លេចស្កេនចេញ';
+        showToast(`បានកំណត់ 00:00 (ភ្លេចស្កេនចេញ) សម្រាប់ ${rec.teacherName}`, 'warning');
+      }
+    }
+
+    if (rec.scanInTime === '00:00' || rec.scanOutTime === '00:00') {
+      if (rec.remarks === 'ធម្មតា') rec.remarks = 'ភ្លេចស្កេន';
+    } else if (rec.remarks === 'ភ្លេចស្កេន') {
+      rec.remarks = 'ធម្មតា';
+    }
+
     saveCurrentRecords();
     renderChecklistTable();
     updateKPIs();
@@ -611,12 +680,22 @@ const PSIS_App = (() => {
       rec.scanOutTime = '';
       if (!rec.note) rec.note = 'គ្រូសុំច្បាប់សម្រាក';
       showToast(`គ្រូ ${rec.teacherName} បានជ្រើសរើសច្បាប់ (បិទជួរឈរ ៤ ដល់ ១០)`, 'warning');
-    } else if (newRemarks === 'ធម្មតា' && rec.attendanceRecorded === 'មិនបានស្រង់') {
-      rec.attendanceRecorded = 'បានស្រង់';
-      rec.scoreEvaluated = 'បានដាក់ពិន្ទុ';
-      rec.telegramUsed = 'បានប្រើ';
-      rec.lessonSummaryWritten = 'បានសរសេរ';
-      rec.teachingHoursExtracted = 'បានស្រង់';
+    } else if (newRemarks === 'ភ្លេចស្កេន') {
+      if (rec.scanInTime === '07:30' || !rec.scanInTime) rec.scanInTime = '00:00';
+      if (rec.scanOutTime === '17:00' || !rec.scanOutTime) rec.scanOutTime = '00:00';
+      if (!rec.note) rec.note = 'ភ្លេចស្កេន';
+      showToast(`បានកំណត់ 00:00 (ភ្លេចស្កេន) សម្រាប់ ${rec.teacherName}`, 'warning');
+    } else if (newRemarks === 'ធម្មតា') {
+      if (rec.attendanceRecorded === 'មិនបានស្រង់') {
+        rec.attendanceRecorded = 'បានស្រង់';
+        rec.scoreEvaluated = 'បានដាក់ពិន្ទុ';
+        rec.telegramUsed = 'បានប្រើ';
+        rec.lessonSummaryWritten = 'បានសរសេរ';
+        rec.teachingHoursExtracted = 'បានស្រង់';
+      }
+      if (rec.scanInTime === '00:00') rec.scanInTime = '07:30';
+      if (rec.scanOutTime === '00:00') rec.scanOutTime = '17:00';
+      if (rec.note && rec.note.includes('ភ្លេចស្កេន')) rec.note = '';
     }
 
     saveCurrentRecords();
@@ -754,7 +833,9 @@ const PSIS_App = (() => {
       const isTgNotDone = tg && tg.includes('មិន');
       const isSummNotDone = summ && summ.includes('មិន');
       const isTeachHoursNotDone = teachHours && teachHours.includes('មិន');
-      const isRemarksNotDone = remarksText && (remarksText.includes('មិនបាន') || remarksText.includes('មិនទាន់'));
+      const isScanInMissed = !isLeave && scanIn === '00:00';
+      const isScanOutMissed = !isLeave && scanOut === '00:00';
+      const isRemarksNotDone = remarksText && (remarksText.includes('មិនបាន') || remarksText.includes('មិនទាន់') || remarksText.includes('ភ្លេចស្កេន') || remarksText.includes('យឺត') || remarksText.includes('គ្មានច្បាប់'));
 
       const teachHoursCellHtml = isSecOrHigh
         ? `<td class="col-center ${isTeachHoursNotDone ? 'cell-not-done' : ''}" ${isTeachHoursNotDone ? 'style="color: #DC2626 !important; font-weight: 700;"' : ''}>${escapeHtml(teachHours)}</td>`
@@ -765,13 +846,13 @@ const PSIS_App = (() => {
           <td class="col-center">${KhmerCalendar.toKhmerNumber(idx + 1)}</td>
           <td class="col-name">${escapeHtml(teacherName)}</td>
           <td class="col-center">${escapeHtml(cleanClassGrade(r.classGrade))}</td>
-          <td class="col-center">${escapeHtml(scanIn)}</td>
+          <td class="col-center ${isScanInMissed ? 'cell-not-done' : ''}" ${isScanInMissed ? 'style="color: #DC2626 !important; font-weight: 700;"' : ''}>${escapeHtml(scanIn)}</td>
           <td class="col-center ${isAttNotDone ? 'cell-not-done' : ''}" ${isAttNotDone ? 'style="color: #DC2626 !important; font-weight: 700;"' : ''}>${escapeHtml(att)}</td>
           <td class="col-center ${isScoreNotDone ? 'cell-not-done' : ''}" ${isScoreNotDone ? 'style="color: #DC2626 !important; font-weight: 700;"' : ''}>${escapeHtml(score)}</td>
           <td class="col-center ${isTgNotDone ? 'cell-not-done' : ''}" ${isTgNotDone ? 'style="color: #DC2626 !important; font-weight: 700;"' : ''}>${escapeHtml(tg)}</td>
           <td class="col-center ${isSummNotDone ? 'cell-not-done' : ''}" ${isSummNotDone ? 'style="color: #DC2626 !important; font-weight: 700;"' : ''}>${escapeHtml(summ)}</td>
           ${teachHoursCellHtml}
-          <td class="col-center">${escapeHtml(scanOut)}</td>
+          <td class="col-center ${isScanOutMissed ? 'cell-not-done' : ''}" ${isScanOutMissed ? 'style="color: #DC2626 !important; font-weight: 700;"' : ''}>${escapeHtml(scanOut)}</td>
           <td class="col-center ${isRemarksNotDone ? 'cell-not-done' : ''}" ${isRemarksNotDone ? 'style="color: #DC2626 !important; font-weight: 600;"' : ''}>${escapeHtml(remarksText)}</td>
         </tr>
       `;
@@ -1846,6 +1927,7 @@ const PSIS_App = (() => {
     handleSelectBranch,
     handleSwitchBranch,
     handleFieldChange,
+    toggleMissedScan,
     handleSetCurrentTime,
     handleToggleTask,
     handleRemarksChange,

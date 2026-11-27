@@ -983,6 +983,44 @@ body {
   text-align: center;
   font-family: inherit;
   font-weight: 600;
+  transition: all 0.15s ease-in-out;
+}
+
+.time-input.time-input-missed {
+  color: #DC2626 !important;
+  background-color: #FEF2F2 !important;
+  border-color: #F87171 !important;
+  font-weight: 700 !important;
+}
+
+.btn-time-zero {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #F1F5F9;
+  color: #64748B;
+  border: 1px solid #CBD5E1;
+  border-radius: 4px;
+  padding: 1px 5px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease-in-out;
+  line-height: 1.25;
+}
+
+.btn-time-zero:hover {
+  background: #DC2626;
+  color: #FFFFFF;
+  border-color: #DC2626;
+}
+
+.btn-time-zero.active {
+  background: #FEF2F2;
+  color: #DC2626;
+  border-color: #F87171;
+  font-weight: 700;
 }
 
 .time-btn-now {

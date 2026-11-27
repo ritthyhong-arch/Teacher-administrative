@@ -707,8 +707,8 @@ const PSIS_Storage = (() => {
           }
         }
 
-        // Respect user statuses: NEVER overwrite 'ច្បាប់' (leave), 'អវត្តមាន' (absent), or 'គ្មានច្បាប់'
-        if (rec.remarks === 'ច្បាប់' || rec.remarks === 'អវត្តមាន' || rec.remarks === 'គ្មានច្បាប់') {
+        // Respect user statuses: NEVER overwrite 'ច្បាប់' (leave), 'អវត្តមាន' (absent), 'គ្មានច្បាប់', or 'ភ្លេចស្កេន'
+        if (rec.remarks === 'ច្បាប់' || rec.remarks === 'អវត្តមាន' || rec.remarks === 'គ្មានច្បាប់' || rec.remarks === 'ភ្លេចស្កេន') {
           return;
         }
 

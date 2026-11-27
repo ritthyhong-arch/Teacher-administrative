@@ -10,8 +10,8 @@ const PSIS_Analytics = (() => {
     if (rec.remarks === 'ច្បាប់') return false; // On leave teachers are excused
     if (rec.remarks === 'គ្មានច្បាប់') return true; // Unexcused absence
 
-    const missedScanIn = !rec.scanInTime || rec.scanInTime.trim() === '';
-    const missedScanOut = !rec.scanOutTime || rec.scanOutTime.trim() === '';
+    const missedScanIn = !rec.scanInTime || rec.scanInTime.trim() === '' || rec.scanInTime === '00:00';
+    const missedScanOut = !rec.scanOutTime || rec.scanOutTime.trim() === '' || rec.scanOutTime === '00:00';
     const missedAttendance = rec.attendanceRecorded !== 'បានស្រង់';
     const missedScores = rec.scoreEvaluated !== 'បានដាក់ពិន្ទុ';
     const missedTelegram = rec.telegramUsed !== 'បានប្រើ';
@@ -34,7 +34,7 @@ const PSIS_Analytics = (() => {
     if (rec.remarks === 'ច្បាប់' || rec.remarks === 'គ្មានច្បាប់') return false;
     if (rec.remarks === 'យឺត') return true;
 
-    if (!rec.scanInTime) return false;
+    if (!rec.scanInTime || rec.scanInTime === '00:00') return false; // 00:00 is missed scan (forgot to scan), not late
     const threshold = (rec.scanInTime >= '12:00' || rec.shift === 'ល្ងាច')
       ? (schoolInfo?.afternoonScanLateThreshold || '13:15')
       : (schoolInfo?.morningScanLateThreshold || '07:15');
@@ -78,8 +78,8 @@ const PSIS_Analytics = (() => {
       const isLate = isRecordLate(rec, schoolInfo);
       if (isLate) lateCount++;
 
-      if (rec.scanInTime && rec.scanInTime.trim() !== '') scanInCompleted++;
-      if (rec.scanOutTime && rec.scanOutTime.trim() !== '') scanOutCompleted++;
+      if (rec.scanInTime && rec.scanInTime.trim() !== '' && rec.scanInTime !== '00:00') scanInCompleted++;
+      if (rec.scanOutTime && rec.scanOutTime.trim() !== '' && rec.scanOutTime !== '00:00') scanOutCompleted++;
       if (rec.attendanceRecorded === 'បានស្រង់') attendanceCompleted++;
       if (rec.scoreEvaluated === 'បានដាក់ពិន្ទុ') scoresCompleted++;
       if (rec.telegramUsed === 'បានប្រើ') telegramCompleted++;
@@ -198,8 +198,8 @@ const PSIS_Analytics = (() => {
         if (rec.scoreEvaluated === 'បានដាក់ពិន្ទុ') stats.completedScores++;
         if (rec.telegramUsed === 'បានប្រើ') stats.completedTelegram++;
         if (rec.lessonSummaryWritten === 'បានសរសេរ') stats.completedSummary++;
-        if (rec.scanInTime) stats.completedScanIn++;
-        if (rec.scanOutTime) stats.completedScanOut++;
+        if (rec.scanInTime && rec.scanInTime !== '00:00') stats.completedScanIn++;
+        if (rec.scanOutTime && rec.scanOutTime !== '00:00') stats.completedScanOut++;
 
         if (!isRecordIncomplete(rec, schoolInfo)) {
           stats.fullyCompletedDays++;
