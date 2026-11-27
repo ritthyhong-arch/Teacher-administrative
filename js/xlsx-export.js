@@ -63,7 +63,12 @@ const PSIS_XlsxExport = (() => {
         remarksText = r.remarks;
       }
 
-      if (isScanInMissed && isScanOutMissed) {
+      if (r.remarks === 'ច្បាប់') {
+        remarksText = 'ច្បាប់';
+        if (r.note && !r.note.includes('ច្បាប់សម្រាក') && r.note.trim() !== 'ច្បាប់' && r.note.trim()) {
+          remarksText += ` (${r.note.trim()})`;
+        }
+      } else if (isScanInMissed && isScanOutMissed) {
         remarksText = 'ភ្លេចស្កេនចូល-ចេញ';
         if (r.note && !r.note.includes('ភ្លេចស្កេន')) {
           remarksText += ` (${r.note.trim()})`;
@@ -227,7 +232,12 @@ const PSIS_XlsxExport = (() => {
         remarksText = r.remarks;
       }
 
-      if (isScanInMissed && isScanOutMissed) {
+      if (r.remarks === 'ច្បាប់') {
+        remarksText = 'ច្បាប់';
+        if (r.note && !r.note.includes('ច្បាប់សម្រាក') && r.note.trim() !== 'ច្បាប់' && r.note.trim()) {
+          remarksText += ` (${r.note.trim()})`;
+        }
+      } else if (isScanInMissed && isScanOutMissed) {
         remarksText = 'ភ្លេចស្កេនចូល-ចេញ';
         if (r.note && !r.note.includes('ភ្លេចស្កេន')) {
           remarksText += ` (${r.note.trim()})`;

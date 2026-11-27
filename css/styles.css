@@ -1089,6 +1089,13 @@ body {
   outline: none;
 }
 
+.select-remarks.remarks-leave {
+  color: #DC2626 !important;
+  font-weight: 700 !important;
+  border-color: #F87171 !important;
+  background-color: #FEF2F2 !important;
+}
+
 /* Modals */
 .modal-overlay {
   position: fixed;

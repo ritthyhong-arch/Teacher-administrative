@@ -551,15 +551,15 @@ const PSIS_App = (() => {
           <!-- 11. ផ្សេងៗ / ស្ថានភាព -->
           <td style="text-align: center; min-width: 130px;">
             <div style="display: flex; flex-direction: column; gap: 0.25rem; align-items: center;">
-              <select class="select-remarks" onchange="PSIS_App.handleRemarksChange('${rec.id}', this.value)">
+              <select class="select-remarks ${rec.remarks === 'ច្បាប់' || rec.remarks === 'គ្មានច្បាប់' ? 'remarks-leave' : ''}" onchange="PSIS_App.handleRemarksChange('${rec.id}', this.value)">
                 <option value="ធម្មតា" ${rec.remarks === 'ធម្មតា' ? 'selected' : ''}>ធម្មតា (Normal)</option>
-                <option value="ច្បាប់" ${rec.remarks === 'ច្បាប់' ? 'selected' : ''}>ច្បាប់ (On Leave)</option>
+                <option value="ច្បាប់" ${rec.remarks === 'ច្បាប់' ? 'selected' : ''} style="color: #DC2626; font-weight: 700;">ច្បាប់ (On Leave)</option>
                 <option value="យឺត" ${rec.remarks === 'យឺត' ? 'selected' : ''}>យឺត (Late)</option>
                 <option value="ភ្លេចស្កេន" ${rec.remarks === 'ភ្លេចស្កេន' ? 'selected' : ''}>ភ្លេចស្កេន (Missed Scan)</option>
                 <option value="គ្មានច្បាប់" ${rec.remarks === 'គ្មានច្បាប់' ? 'selected' : ''}>គ្មានច្បាប់ (Absent)</option>
               </select>
               <input type="text" placeholder="កំណត់សម្គាល់..." 
-                value="${escapeHtml(rec.note || '')}" 
+                value="${escapeHtml((rec.note === 'គ្រូសុំច្បាប់សម្រាក' || (rec.remarks === 'ច្បាប់' && rec.note && rec.note.includes('ច្បាប់សម្រាក'))) ? '' : (rec.note || ''))}" 
                 style="width: 115px; font-size: 0.75rem; padding: 2px 5px; border: 1px solid #CBD5E1; border-radius: 3px;"
                 onchange="PSIS_App.handleFieldChange('${rec.id}', 'note', this.value)" />
             </div>
@@ -695,7 +695,9 @@ const PSIS_App = (() => {
       rec.teachingHoursExtracted = 'មិនបានស្រង់';
       rec.scanInTime = '';
       rec.scanOutTime = '';
-      if (!rec.note) rec.note = 'គ្រូសុំច្បាប់សម្រាក';
+      if (rec.note === 'គ្រូសុំច្បាប់សម្រាក' || rec.note === 'ច្បាប់សម្រាក') {
+        rec.note = '';
+      }
       showToast(`គ្រូ ${rec.teacherName} បានជ្រើសរើសច្បាប់ (បិទជួរឈរ ៤ ដល់ ១០)`, 'warning');
     } else if (newRemarks === 'ភ្លេចស្កេន') {
       if (rec.scanInTime === '07:30' || !rec.scanInTime) rec.scanInTime = '00:00';
@@ -845,7 +847,12 @@ const PSIS_App = (() => {
         remarksText = r.remarks;
       }
 
-      if (isScanInMissed && isScanOutMissed) {
+      if (r.remarks === 'ច្បាប់') {
+        remarksText = 'ច្បាប់';
+        if (r.note && !r.note.includes('ច្បាប់សម្រាក') && r.note.trim() !== 'ច្បាប់' && r.note.trim()) {
+          remarksText += ` (${r.note.trim()})`;
+        }
+      } else if (isScanInMissed && isScanOutMissed) {
         remarksText = 'ភ្លេចស្កេនចូល-ចេញ';
         if (r.note && !r.note.includes('ភ្លេចស្កេន')) {
           remarksText += ` (${r.note.trim()})`;
@@ -878,7 +885,14 @@ const PSIS_App = (() => {
       const isTgNotDone = tg && tg.includes('មិន');
       const isSummNotDone = summ && summ.includes('មិន');
       const isTeachHoursNotDone = teachHours && teachHours.includes('មិន');
-      const isRemarksNotDone = remarksText && (remarksText.includes('មិនបាន') || remarksText.includes('មិនទាន់') || remarksText.includes('ភ្លេចស្កេន') || remarksText.includes('យឺត') || remarksText.includes('គ្មានច្បាប់'));
+      const isRemarksNotDone = remarksText && (
+        remarksText.includes('មិនបាន') || 
+        remarksText.includes('មិនទាន់') || 
+        remarksText.includes('ភ្លេចស្កេន') || 
+        remarksText.includes('យឺត') || 
+        remarksText.includes('គ្មានច្បាប់') ||
+        remarksText.includes('ច្បាប់')
+      );
 
       const teachHoursCellHtml = isSecOrHigh
         ? `<td class="col-center ${isTeachHoursNotDone ? 'cell-not-done' : ''}" ${isTeachHoursNotDone ? 'style="color: #DC2626 !important; font-weight: 700;"' : ''}>${escapeHtml(teachHours)}</td>`
